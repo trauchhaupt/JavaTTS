@@ -122,9 +122,9 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
                 final Locale locale;
                 String languagePrefix = parts[0].substring(0, 1);
                 switch (languagePrefix) {
-                    case "a", "b" -> // american english or british english
+                    case "a", "b" -> // american English or British english
                             locale = Locale.ENGLISH;
-                    case "e" -> // espanol
+                    case "e" -> // Spanish
                             locale = Locale.forLanguageTag("es");
                     case "f" -> locale = Locale.FRENCH;
                     case "h" -> locale = Locale.forLanguageTag("hi");
@@ -134,7 +134,7 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
                     case "z" -> locale = Locale.CHINESE;
                     default -> {
                         locale = Locale.ENGLISH;
-                        LOGGER.warn("Unknown language prefix: " + languagePrefix + " in kokoro voice id: " + entry.getId() + " - assuming english");
+                        LOGGER.warn("Unknown language prefix: {} in kokoro voice id: {} - assuming english", languagePrefix, entry.getId());
                     }
                 }
 
@@ -144,7 +144,7 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
                 else if (genderPrefix.equals("m"))
                     gender = SpeakerGender.MALE;
                 else
-                    LOGGER.warn("Unknown gender prefix: " + genderPrefix + " in kokoro voice id: " + entry.getId());
+                    LOGGER.warn("Unknown gender prefix: {} in kokoro voice id: {}", genderPrefix, entry.getId());
 
 
                 result.add(new SpeakerVoiceRecord(parts[1], locale, entry.getId(), gender, null));
