@@ -3,3 +3,4 @@ build
 .idea
 /ptts/*
 /piper_exe/*
+*.wav
