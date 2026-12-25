@@ -1,0 +1,177 @@
+package de.vonrauchhaupt.javatts.kokorofastapi;
+
+import de.vonrauchhaupt.javatts.AbstractFilePipelineNarrator;
+import de.vonrauchhaupt.javatts.model.*;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import tools.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.*;
+
+public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
+    private static final Logger LOGGER = LogManager.getLogger(KokoroFastApiTextNarrator.class);
+    private ObjectMapper objectMapper;
+    private HttpClient client;
+    private String kokoroFastApiServer = "http://localhost:8880";
+
+    @Override
+    public void setup(Properties properties) {
+        client = HttpClient.newHttpClient();
+        objectMapper = new ObjectMapper();
+
+    }
+
+    @Override
+    public Set<NarratorModelRecord> getModels() {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(kokoroFastApiServer + "/v1/models"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Accept", "application/json")
+                    .header("Content-Type", "application/json")
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = client.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            int statusCode = response.statusCode();
+            if (statusCode < 200 || statusCode >= 300) {
+                throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED,
+                        "Unexpected HTTP status " + statusCode + " from " + kokoroFastApiServer + "/v1/audio/voices"
+                                + ": " + response.body()
+                );
+            }
+            return parseModelsJson(response.body());
+        } catch (Exception e) {
+            throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED, "Failed to execute request " + kokoroFastApiServer + "/v1/audio/voices", e);
+        }
+    }
+
+    public Set<NarratorModelRecord> parseModelsJson(String jsonBody) throws IOException {
+        KokoroModelsResponse parsed = objectMapper.readValue(jsonBody, KokoroModelsResponse.class);
+        List<KokoroModel> entries = parsed.getData();
+        Set<NarratorModelRecord> result = new HashSet<>(entries.size());
+
+        for (KokoroModel entry : entries) {
+            result.add(new NarratorModelRecord(entry.getId(), null, List.of(Locale.ENGLISH), 24000));
+        }
+
+        return result;
+    }
+
+    @Override
+    public Set<SpeakerVoiceRecord> getVoices() {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(kokoroFastApiServer + "/v1/audio/voices"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Accept", "application/json")
+                    .header("Content-Type", "application/json")
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = client.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            int statusCode = response.statusCode();
+            if (statusCode < 200 || statusCode >= 300) {
+                throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED,
+                        "Unexpected HTTP status " + statusCode + " from " + kokoroFastApiServer + "/v1/audio/voices"
+                                + ": " + response.body()
+                );
+            }
+            return parseVoicesJson(response.body());
+        } catch (Exception e) {
+            throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED, "Failed to execute request " + kokoroFastApiServer + "/v1/audio/voices", e);
+        }
+    }
+
+    public Set<SpeakerVoiceRecord> parseVoicesJson(String jsonBody) throws IOException {
+        KokoroVoicesResponse parsed = objectMapper.readValue(jsonBody, KokoroVoicesResponse.class);
+        List<KokoroVoice> entries = parsed.getVoices();
+        Set<SpeakerVoiceRecord> result = new HashSet<>(entries.size());
+
+        for (KokoroVoice entry : entries) {
+            String[] parts = entry.getId().split("_");
+            if (parts.length == 2) {
+                SpeakerGender gender = null;
+                Locale locale = Locale.ENGLISH;
+                String languagePrefix = parts[0].substring(0, 1);
+                if (languagePrefix.equals("a") || languagePrefix.equals("b")) // american english or british english
+                    locale = Locale.ENGLISH;
+                else if (languagePrefix.equals("e")) // espanol
+                    locale = Locale.forLanguageTag("es");
+                else if (languagePrefix.equals("f"))
+                    locale = Locale.FRENCH;
+                else if (languagePrefix.equals("h"))
+                    locale = Locale.forLanguageTag("hi");
+                else if (languagePrefix.equals("i"))
+                    locale = Locale.ITALIAN;
+                else if (languagePrefix.equals("j"))
+                    locale = Locale.JAPANESE;
+                else if (languagePrefix.equals("p"))
+                    locale = Locale.forLanguageTag("pt");
+                else if (languagePrefix.equals("z"))
+                    locale = Locale.CHINESE;
+                else {
+                    LOGGER.warn("Unknown language prefix: " + languagePrefix + " in kokoro voice id: " + entry.getId() + " - assuming english");
+                }
+
+                String genderPrefix = parts[0].substring(1, 2);
+                if (genderPrefix.equals("f"))
+                    gender = SpeakerGender.FEMALE;
+                else if (genderPrefix.equals("m"))
+                    gender = SpeakerGender.MALE;
+                else
+                    LOGGER.warn("Unknown gender prefix: " + genderPrefix + " in kokoro voice id: " + entry.getId());
+
+
+                result.add(new SpeakerVoiceRecord(parts[1], Locale.ENGLISH, entry.getId(), gender, null));
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public Object prepareNarration(String text) {
+        if (text == null || text.isBlank())
+            return null;
+        Path outputFile = newOutputWavPath(Path.of("."));
+        KokoroSpeechRequest requestInput = new KokoroSpeechRequest(getModel(), getVoice(), text);
+        String jsonBody = objectMapper.writeValueAsString(requestInput);
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(kokoroFastApiServer + "/v1/audio/speech"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                    .build();
+
+            HttpResponse<Path> response = client.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofFile(outputFile)
+            );
+        } catch (Exception e) {
+            throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED, "Failed to execute request", e);
+        }
+
+        return outputFile;
+    }
+
+    @Override
+    protected Logger logger() {
+        return LOGGER;
+    }
+}
