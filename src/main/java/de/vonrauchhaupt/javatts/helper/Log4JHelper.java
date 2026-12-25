@@ -3,6 +3,7 @@ package de.vonrauchhaupt.javatts.helper;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.appender.ConsoleAppender;
 import org.apache.logging.log4j.core.config.Configurator;
 import org.apache.logging.log4j.core.config.builder.api.AppenderComponentBuilder;
@@ -13,8 +14,7 @@ import org.apache.logging.log4j.core.config.builder.impl.BuiltConfiguration;
 
 public class Log4JHelper {
 
-    public static void initDefault()
-    {
+    public static LoggerContext initDefault() {
         ConfigurationBuilder<BuiltConfiguration> builder =
                 ConfigurationBuilderFactory.newConfigurationBuilder();
 
@@ -34,9 +34,10 @@ public class Log4JHelper {
                 .add(builder.newAppenderRef("Stdout")));
 
         // Apply before creating/using loggers so initial events aren't missed
-        Configurator.initialize(builder.build());
+        LoggerContext tmpContext = Configurator.initialize(builder.build());
 
         Logger logger = LogManager.getLogger(Log4JHelper.class);
         logger.info("This INFO message goes to STDOUT.");
+        return tmpContext;
     }
 }

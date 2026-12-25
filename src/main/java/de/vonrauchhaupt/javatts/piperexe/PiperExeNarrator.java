@@ -84,7 +84,7 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
     @Override
     public void setModel(NarratorModelRecord model) {
         super.setModel(model);
-        voiceOfModel = new SpeakerVoiceRecord(model.name(), model.languages().get(0), model.name(), null, null);
+        voiceOfModel = new SpeakerVoiceRecord(model.name(), model.languages().getFirst(), model.name(), null, null);
     }
 
     @Override

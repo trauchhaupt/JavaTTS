@@ -48,7 +48,7 @@ public class NarratorService {
             NarratorService.outputExecutor.submit(NarratorService::runLoopToCheckOutputQueue);
         }
 
-        return instances.computeIfAbsent(product, x -> new NarratorService(x));
+        return instances.computeIfAbsent(product, NarratorService::new);
     }
 
     private static ThreadFactory daemonThreadFactory() {
@@ -76,7 +76,7 @@ public class NarratorService {
 
                 } catch (RuntimeException e) {
                     // Log and keep the single worker alive for subsequent items
-                    e.printStackTrace();
+                    LOGGER.error("Failed to prepare narration for \"" + item.text() + "\"", e);
                 } finally {
                     if (!handedOff) {
                         // Dropped, filtered, or failed before Queue 2 -> release party here
@@ -103,7 +103,7 @@ public class NarratorService {
                 break;
             } catch (RuntimeException e) {
                 // Log and keep the single worker alive for subsequent items
-                e.printStackTrace();
+                LOGGER.error("Failed to narrate \"" + item.textFragment.text() + "\"", e);
             } finally {
                 if (item != null)
                     decreaseWaitNo();
@@ -140,15 +140,15 @@ public class NarratorService {
         if (pipelineInFlight.getPhase() < 0)
             pipelineInFlight = new Phaser(0);
         pipelineInFlight.register();
-        LOGGER.debug("Increase Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties() + "");
+        LOGGER.debug("Increase Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties());
     }
 
     static void decreaseWaitNo() {
         if (pipelineInFlight.getUnarrivedParties() > 0) {
             pipelineInFlight.arriveAndDeregister();
-            LOGGER.debug("Decrease Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties() + "");
+            LOGGER.debug("Decrease Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties());
         } else {
-            LOGGER.debug("Already at end of Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties() + "");
+            LOGGER.debug("Already at end of Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties());
         }
     }
 

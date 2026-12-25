@@ -2,6 +2,7 @@ package de.vonrauchhaupt.javatts.phonon;
 
 import de.vonrauchhaupt.javatts.AbstractFilePipelineNarrator;
 import de.vonrauchhaupt.javatts.PropertyKeysEnum;
+import de.vonrauchhaupt.javatts.helper.JsonHelper;
 import de.vonrauchhaupt.javatts.helper.StreamHelper;
 import de.vonrauchhaupt.javatts.model.NarratorErrorTypeEnum;
 import de.vonrauchhaupt.javatts.model.NarratorException;
@@ -130,8 +131,10 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
 
         List<Locale> languages = new ArrayList<>();
         for (JsonNode entry : languagesNode) {
-            if (entry != null && entry.isTextual()) {
-                languages.add(Locale.forLanguageTag(entry.asText().trim().toLowerCase(Locale.ROOT)));
+            if (entry != null && entry.isString()) {
+                languages.add(Locale.forLanguageTag(JsonHelper.textAnyways(entry)
+                        .trim()
+                        .toLowerCase(Locale.ROOT)));
             }
         }
         return languages;

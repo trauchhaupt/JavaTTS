@@ -1,5 +1,6 @@
 package de.vonrauchhaupt.javatts.helper;
 
+import jakarta.validation.constraints.NotNull;
 import tools.jackson.databind.JsonNode;
 
 public class JsonHelper {
@@ -9,5 +10,16 @@ public class JsonHelper {
             return null;
         }
         return field.stringValue();
+    }
+
+    @NotNull
+    public static String textAnyways(JsonNode node) {
+        if (node == null || node.isNull() || !node.isString()) {
+            return "";
+        }
+        String returnValue = node.stringValue();
+        if (returnValue == null)
+            return "";
+        return returnValue;
     }
 }

@@ -7,7 +7,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -65,7 +64,7 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
         return "kokoro";
     }
 
-    public Set<NarratorModelRecord> parseModelsJson(String jsonBody) throws IOException {
+    public Set<NarratorModelRecord> parseModelsJson(String jsonBody) {
         KokoroModelsResponse parsed = objectMapper.readValue(jsonBody, KokoroModelsResponse.class);
         List<KokoroModel> entries = parsed.getData();
         Set<NarratorModelRecord> result = new HashSet<>(entries.size());
@@ -111,7 +110,7 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
         return "bf_emma";
     }
 
-    public Set<SpeakerVoiceRecord> parseVoicesJson(String jsonBody) throws IOException {
+    public Set<SpeakerVoiceRecord> parseVoicesJson(String jsonBody) {
         KokoroVoicesResponse parsed = objectMapper.readValue(jsonBody, KokoroVoicesResponse.class);
         List<KokoroVoice> entries = parsed.getVoices();
         Set<SpeakerVoiceRecord> result = new HashSet<>(entries.size());
@@ -165,9 +164,10 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
         Path outputFile = newOutputWavPath(Path.of("."));
         KokoroSpeechRequest requestInput = new KokoroSpeechRequest(getModel(), getVoice(), text);
         String jsonBody = objectMapper.writeValueAsString(requestInput);
+        String tmpUrlString = kokoroFastApiServer + "/v1/audio/speech";
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(kokoroFastApiServer + "/v1/audio/speech"))
+                    .uri(URI.create(tmpUrlString))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                     .build();
@@ -176,8 +176,11 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
                     request,
                     HttpResponse.BodyHandlers.ofFile(outputFile)
             );
+            if (response.statusCode() != 200) {
+                throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED, "Request to '" + tmpUrlString + "' returned code " + response.statusCode());
+            }
         } catch (Exception e) {
-            throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED, "Failed to execute request", e);
+            throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED, "Failed to execute request '" + tmpUrlString + "'", e);
         }
 
         return outputFile;
