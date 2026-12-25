@@ -9,4 +9,5 @@ module de.vonrauchhaupt.javatts {
     requires tools.jackson.databind;
 
     exports de.vonrauchhaupt.javatts;
+    exports de.vonrauchhaupt.javatts.model;
 }
