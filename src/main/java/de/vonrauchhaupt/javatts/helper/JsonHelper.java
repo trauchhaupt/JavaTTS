@@ -8,6 +8,6 @@ public class JsonHelper {
         if (field == null || field.isNull() || !field.isString()) {
             return null;
         }
-        return field.asText();
+        return field.stringValue();
     }
 }
