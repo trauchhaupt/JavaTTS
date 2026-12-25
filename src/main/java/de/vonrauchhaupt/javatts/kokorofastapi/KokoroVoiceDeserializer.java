@@ -14,8 +14,8 @@ public class KokoroVoiceDeserializer extends ValueDeserializer<KokoroVoice> {
     public KokoroVoice deserialize(JsonParser parser, DeserializationContext context) throws JacksonException {
         JsonNode node = context.readTree(parser);
 
-        if (node.isTextual()) {
-            String value = node.asText();
+        if (node.isString()) {
+            String value = node.stringValue();
             return new KokoroVoice(value, value, null);
         }
 
