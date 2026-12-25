@@ -16,10 +16,11 @@ public class AbstractJUnitTest {
         loggerContext = Log4JHelper.initDefault();
     }
 
+    @SuppressWarnings("CallToPrintStackTrace")
     @AfterAll
     public static void shutdown() {
         try {
-            if (loggerContext == null) {
+            if (loggerContext != null) {
                 loggerContext.stop();
             }
         } catch (Exception e) {
