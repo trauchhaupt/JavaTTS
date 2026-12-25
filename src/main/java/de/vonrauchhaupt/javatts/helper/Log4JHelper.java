@@ -30,7 +30,7 @@ public class Log4JHelper {
 
         builder.add(console);
 
-        builder.add(builder.newRootLogger(Level.INFO)
+        builder.add(builder.newRootLogger(Level.DEBUG)
                 .add(builder.newAppenderRef("Stdout")));
 
         // Apply before creating/using loggers so initial events aren't missed

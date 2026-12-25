@@ -33,7 +33,7 @@ public abstract class AbstractFilePipelineNarrator extends AbstractTextNarrator 
                                                Path outputFile) {
         String errorOutput = "";
         try {
-            logger().info("Executing command " + ProcessHelper.toCommandLine(pb) + " to create .wav file");
+            logger().debug("Executing command " + ProcessHelper.toCommandLine(pb) + " to create .wav file");
             Process tmpWavFileCreationProcess = pb.start();
             CompletableFuture<String> stderrFuture = CompletableFuture.supplyAsync(() ->
                     StreamHelper.readAll(tmpWavFileCreationProcess.getErrorStream()));

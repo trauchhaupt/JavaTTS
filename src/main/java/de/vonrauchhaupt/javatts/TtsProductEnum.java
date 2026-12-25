@@ -1,5 +1,5 @@
 package de.vonrauchhaupt.javatts;
 
 public enum TtsProductEnum {
-    PHONON
+    PHONON, PIPER_EXE, KOKORO_FAST_API
 }

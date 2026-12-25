@@ -115,6 +115,11 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
         return models;
     }
 
+    @Override
+    public String getDefaultModelName() {
+        return "models--gradium--phonon-40m-de";
+    }
+
     private List<Locale> extractLanguages(Path configFile) throws IOException {
         JsonNode rootNode = OBJECT_MAPPER.readTree(configFile.toFile());
         JsonNode languagesNode = rootNode.get("languages");
@@ -177,6 +182,11 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
         return allVoices.stream()
                 .filter(x -> getModel().languages().contains(x.language()))
                 .collect(Collectors.toSet());
+    }
+
+    @Override
+    public String getDefaultVoiceName() {
+        return "Jule";
     }
 
     @Override

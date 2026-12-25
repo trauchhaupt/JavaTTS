@@ -1,7 +1,9 @@
 package de.vonrauchhaupt.javatts;
 
 import de.vonrauchhaupt.javatts.helper.StringHelper;
+import de.vonrauchhaupt.javatts.kokorofastapi.KokoroFastApiTextNarrator;
 import de.vonrauchhaupt.javatts.phonon.PhononTextNarrator;
+import de.vonrauchhaupt.javatts.piperexe.PiperExeNarrator;
 import jakarta.validation.constraints.NotNull;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -13,10 +15,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class NarratorService {
     private static final Logger LOGGER = LogManager.getLogger(NarratorService.class);
     private static final Properties properties = new Properties();
-    private static final Phaser pipelineInFlight = new Phaser(0); // >0 keeps the phaser alive when idle
     private static final Map<TtsProductEnum, NarratorService> instances = new EnumMap<>(TtsProductEnum.class);
     private static final BlockingQueue<NarrationTextFragmentRecord> inputQueue = new LinkedBlockingQueue<>();
     private static final BlockingQueue<NarrationPreparedFragmentRecord> outputQueue = new LinkedBlockingQueue<>();
+    private static Phaser pipelineInFlight = new Phaser(0); // >0 keeps the phaser alive when idle
     private static ExecutorService outputExecutor = null;
     private static ExecutorService inputExecutor = null;
     private static float tempo = 1.0f;
@@ -25,8 +27,13 @@ public class NarratorService {
     private NarratorService(TtsProductEnum product) {
         if (product == TtsProductEnum.PHONON) {
             narrator = new PhononTextNarrator();
-        } else
+        } else if (product == TtsProductEnum.PIPER_EXE) {
+            narrator = new PiperExeNarrator();
+        } else if (product == TtsProductEnum.KOKORO_FAST_API) {
+            narrator = new KokoroFastApiTextNarrator();
+        } else {
             throw new IllegalArgumentException("Unsupported product: " + product);
+        }
         narrator.setup(properties);
     }
 
@@ -86,9 +93,10 @@ public class NarratorService {
 
     private static void runLoopToCheckOutputQueue() {
         while (!Thread.currentThread().isInterrupted()) {
+            NarrationPreparedFragmentRecord item = null;
             try {
                 // Blocks (sleeps) efficiently until an item is available
-                NarrationPreparedFragmentRecord item = outputQueue.take();
+                item = outputQueue.take();
                 item.textFragment.narratorService.narrator.narrate(item.preparation, tempo);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -97,7 +105,8 @@ public class NarratorService {
                 // Log and keep the single worker alive for subsequent items
                 e.printStackTrace();
             } finally {
-                decreaseWaitNo();
+                if (item != null)
+                    decreaseWaitNo();
             }
         }
     }
@@ -128,13 +137,19 @@ public class NarratorService {
     }
 
     static void increaseWaitNo() {
+        if (pipelineInFlight.getPhase() < 0)
+            pipelineInFlight = new Phaser(0);
         pipelineInFlight.register();
         LOGGER.debug("Increase Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties() + "");
     }
 
     static void decreaseWaitNo() {
-        pipelineInFlight.arriveAndDeregister();
-        LOGGER.debug("Decrease Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties() + "");
+        if (pipelineInFlight.getUnarrivedParties() > 0) {
+            pipelineInFlight.arriveAndDeregister();
+            LOGGER.debug("Decrease Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties() + "");
+        } else {
+            LOGGER.debug("Already at end of Pipeline in flight: " + pipelineInFlight.getPhase() + "/" + pipelineInFlight.getUnarrivedParties() + "");
+        }
     }
 
     public static void setTempo(float tempo) {

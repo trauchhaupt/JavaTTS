@@ -47,7 +47,7 @@ public class PiperExeNarratorTest  extends AbstractJUnitTest {
         Set<SpeakerVoiceRecord> voices = piperTextNarrator.getVoices();
         LOGGER.info("Voices: " + voices.size());
         Assertions.assertFalse(voices.isEmpty());
-        SpeakerVoiceRecord properVoice = piperTextNarrator.findProperVoice(SpeakerGender.FEMALE, Locale.GERMAN);
+        SpeakerVoiceRecord properVoice = piperTextNarrator.findVoice(SpeakerGender.FEMALE, Locale.GERMAN);
         Assertions.assertNotNull(properVoice);
         LOGGER.info("Proper voice: " + properVoice);
         piperTextNarrator.setVoice(properVoice);
@@ -67,7 +67,7 @@ public class PiperExeNarratorTest  extends AbstractJUnitTest {
         PiperExeNarrator piperTextNarrator = newPiperNarrator();
         NarratorModelRecord englishModel = piperTextNarrator.findModelByLanguage(Locale.ENGLISH);
         piperTextNarrator.setModel(englishModel);
-        SpeakerVoiceRecord properVoice = piperTextNarrator.findProperVoice(SpeakerGender.FEMALE, Locale.ENGLISH);
+        SpeakerVoiceRecord properVoice = piperTextNarrator.findVoice(SpeakerGender.FEMALE, Locale.ENGLISH);
         Assertions.assertNotNull(properVoice);
         piperTextNarrator.setVoice(properVoice);
         piperTextNarrator.narrateTextDirectly("This is a test. It should be spoken.");

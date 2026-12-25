@@ -48,7 +48,7 @@ public class PhononTextNarratorTest extends AbstractJUnitTest {
         Set<SpeakerVoiceRecord> voices = phononTextNarrator.getVoices();
         LOGGER.info("Voices: " + voices.size());
         Assertions.assertFalse(voices.isEmpty());
-        SpeakerVoiceRecord properVoice = phononTextNarrator.findProperVoice(SpeakerGender.FEMALE, Locale.GERMAN);
+        SpeakerVoiceRecord properVoice = phononTextNarrator.findVoice(SpeakerGender.FEMALE, Locale.GERMAN);
         Assertions.assertNotNull(properVoice);
         LOGGER.info("Proper voice: " + properVoice);
         phononTextNarrator.setVoice(properVoice);
@@ -66,7 +66,7 @@ public class PhononTextNarratorTest extends AbstractJUnitTest {
     @Test
     public void testNarration() {
         PhononTextNarrator phononTextNarrator = newPhononNarrator();
-        SpeakerVoiceRecord properVoice = phononTextNarrator.findProperVoice(SpeakerGender.FEMALE, phononTextNarrator.getModel().languages().getFirst());
+        SpeakerVoiceRecord properVoice = phononTextNarrator.findVoice(SpeakerGender.FEMALE, phononTextNarrator.getModel().languages().getFirst());
         Assertions.assertNotNull(properVoice);
         phononTextNarrator.setVoice(properVoice);
         phononTextNarrator.narrateTextDirectly("This is a test. It should be spoken.");

@@ -57,6 +57,11 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
         }
     }
 
+    @Override
+    public String getDefaultModelName() {
+        return "kokoro";
+    }
+
     public Set<NarratorModelRecord> parseModelsJson(String jsonBody) throws IOException {
         KokoroModelsResponse parsed = objectMapper.readValue(jsonBody, KokoroModelsResponse.class);
         List<KokoroModel> entries = parsed.getData();
@@ -96,6 +101,11 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
         } catch (Exception e) {
             throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED, "Failed to execute request " + kokoroFastApiServer + "/v1/audio/voices", e);
         }
+    }
+
+    @Override
+    public String getDefaultVoiceName() {
+        return "bf_emma";
     }
 
     public Set<SpeakerVoiceRecord> parseVoicesJson(String jsonBody) throws IOException {

@@ -77,6 +77,11 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
     }
 
     @Override
+    public String getDefaultModelName() {
+        return "cori";
+    }
+
+    @Override
     public void setModel(NarratorModelRecord model) {
         super.setModel(model);
         voiceOfModel = new SpeakerVoiceRecord(model.name(), model.languages().get(0), model.name(), null, null);
@@ -91,6 +96,11 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
     public Set<SpeakerVoiceRecord> getVoices() {
         getModel();
         return Set.of(voiceOfModel);
+    }
+
+    @Override
+    public String getDefaultVoiceName() {
+        return "cori";
     }
 
     private ProcessBuilder createPiperProcessBuilder(String... parameters) {
