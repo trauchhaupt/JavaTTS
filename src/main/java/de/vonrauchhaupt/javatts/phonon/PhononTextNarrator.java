@@ -1,6 +1,7 @@
 package de.vonrauchhaupt.javatts.phonon;
 
 import de.vonrauchhaupt.javatts.AbstractFilePipelineNarrator;
+import de.vonrauchhaupt.javatts.PropertyKeysEnum;
 import de.vonrauchhaupt.javatts.helper.StreamHelper;
 import de.vonrauchhaupt.javatts.model.NarratorErrorTypeEnum;
 import de.vonrauchhaupt.javatts.model.NarratorException;
@@ -25,7 +26,6 @@ import java.util.stream.Stream;
 
 public class PhononTextNarrator extends AbstractFilePipelineNarrator {
 
-    public static final String KEY_Phonon_HOME = "Phonon_HOME";
     private static final Logger LOGGER = LogManager.getLogger(PhononTextNarrator.class);
     // Matches: <name> <whitespace> <lang> <whitespace> <id> <whitespace> <description>
     private static final Pattern LINE_PATTERN_VOICES_LIST = Pattern.compile("^(\\S+)\\s+(\\S+)\\s+(\\S+)\\s+(.*)$");
@@ -65,14 +65,14 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
     }
 
     public void setup(@NotNull Properties properties) throws NarratorException {
-        if (!properties.containsKey(KEY_Phonon_HOME))
+        if (!properties.containsKey(PropertyKeysEnum.PHONON_HOME.name()))
             throw new NarratorException(NarratorErrorTypeEnum.PROPERTY_NOT_FOUND,
-                    "Missing property '" + KEY_Phonon_HOME + "'");
+                    "Missing property '" + PropertyKeysEnum.PHONON_HOME.name() + "'");
 
-        PhononHome = Paths.get(properties.getProperty(KEY_Phonon_HOME));
+        PhononHome = Paths.get(properties.getProperty(PropertyKeysEnum.PHONON_HOME.name()));
         if (!Files.exists(PhononHome)) {
             throw new NarratorException(NarratorErrorTypeEnum.INSTALLATION_NOT_FOUND,
-                    "The '" + KEY_Phonon_HOME + "' property points to a non-existing directory: " + PhononHome);
+                    "The '" + PropertyKeysEnum.PHONON_HOME.name() + "' property points to a non-existing directory: " + PhononHome);
         }
         PhononExecutable = PhononHome.resolve("ptts.exe");
         if (!Files.exists(PhononExecutable)) {

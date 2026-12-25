@@ -1,6 +1,7 @@
 package de.vonrauchhaupt.javatts.piperexe;
 
 import de.vonrauchhaupt.javatts.AbstractFilePipelineNarrator;
+import de.vonrauchhaupt.javatts.PropertyKeysEnum;
 import de.vonrauchhaupt.javatts.helper.FileHelper;
 import de.vonrauchhaupt.javatts.model.NarratorErrorTypeEnum;
 import de.vonrauchhaupt.javatts.model.NarratorException;
@@ -18,7 +19,6 @@ import java.nio.file.Paths;
 import java.util.*;
 
 public class PiperExeNarrator extends AbstractFilePipelineNarrator {
-    public static final String KEY_PIPER_EXE_HOME = "PIPER_EXE_HOME";
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final Logger LOGGER = LogManager.getLogger(PiperExeNarrator.class);
     private Path piperExeHome;
@@ -27,14 +27,14 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
 
     @Override
     public void setup(@NotNull Properties properties) throws NarratorException {
-        if (!properties.containsKey(KEY_PIPER_EXE_HOME))
+        if (!properties.containsKey(PropertyKeysEnum.PIPER_EXE_HOME.name()))
             throw new NarratorException(NarratorErrorTypeEnum.PROPERTY_NOT_FOUND,
-                    "Missing property '" + KEY_PIPER_EXE_HOME + "'");
+                    "Missing property '" + PropertyKeysEnum.PIPER_EXE_HOME.name() + "'");
 
-        piperExeHome = Paths.get(properties.getProperty(KEY_PIPER_EXE_HOME));
+        piperExeHome = Paths.get(properties.getProperty(PropertyKeysEnum.PIPER_EXE_HOME.name()));
         if (!Files.exists(piperExeHome)) {
             throw new NarratorException(NarratorErrorTypeEnum.INSTALLATION_NOT_FOUND,
-                    "The '" + KEY_PIPER_EXE_HOME + "' property points to a non-existing directory: " + piperExeHome);
+                    "The '" + PropertyKeysEnum.PIPER_EXE_HOME.name() + "' property points to a non-existing directory: " + piperExeHome);
         }
         piperExeExecutable = piperExeHome.resolve("piper.exe");
         if (!Files.exists(piperExeExecutable)) {

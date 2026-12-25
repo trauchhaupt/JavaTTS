@@ -16,7 +16,7 @@ import java.util.Set;
 
 public class PhononTextNarratorTest extends AbstractJUnitTest {
 
-    private static Logger LOGGER = LogManager.getLogger(PhononTextNarratorTest.class);
+    private static final Logger LOGGER = LogManager.getLogger(PhononTextNarratorTest.class);
 
     private PhononTextNarrator newPhononNarrator() {
         PhononTextNarrator returnValue = new PhononTextNarrator();

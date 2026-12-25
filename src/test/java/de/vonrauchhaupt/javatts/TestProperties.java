@@ -1,7 +1,5 @@
 package de.vonrauchhaupt.javatts;
 
-import de.vonrauchhaupt.javatts.phonon.PhononTextNarrator;
-import de.vonrauchhaupt.javatts.piperexe.PiperExeNarrator;
 import jakarta.validation.constraints.NotNull;
 import org.junit.jupiter.api.Assertions;
 
@@ -24,8 +22,8 @@ public class TestProperties extends AbstractJUnitTest {
             Assertions.assertTrue(Files.exists(piperExePath),
                     piperExePath.toAbsolutePath() + " does not exist.");
             testProperties = new Properties();
-            testProperties.setProperty(PhononTextNarrator.KEY_Phonon_HOME, PhononPath.toAbsolutePath().toString());
-            testProperties.setProperty(PiperExeNarrator.KEY_PIPER_EXE_HOME, piperExePath.toAbsolutePath().toString());
+            testProperties.setProperty(PropertyKeysEnum.PHONON_HOME.name(), PhononPath.toAbsolutePath().toString());
+            testProperties.setProperty(PropertyKeysEnum.PIPER_EXE_HOME.name(), piperExePath.toAbsolutePath().toString());
         }
         return testProperties;
     }

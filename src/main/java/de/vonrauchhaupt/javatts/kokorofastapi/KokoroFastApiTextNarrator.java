@@ -1,6 +1,7 @@
 package de.vonrauchhaupt.javatts.kokorofastapi;
 
 import de.vonrauchhaupt.javatts.AbstractFilePipelineNarrator;
+import de.vonrauchhaupt.javatts.PropertyKeysEnum;
 import de.vonrauchhaupt.javatts.model.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -25,7 +26,9 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
     public void setup(Properties properties) {
         client = HttpClient.newHttpClient();
         objectMapper = new ObjectMapper();
-
+        if (properties.containsKey(PropertyKeysEnum.KOKORO_FAST_API_URL)) {
+            kokoroFastApiServer = properties.getProperty(PropertyKeysEnum.KOKORO_FAST_API_URL.name());
+        }
     }
 
     @Override
@@ -148,7 +151,7 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
                     LOGGER.warn("Unknown gender prefix: " + genderPrefix + " in kokoro voice id: " + entry.getId());
 
 
-                result.add(new SpeakerVoiceRecord(parts[1], Locale.ENGLISH, entry.getId(), gender, null));
+                result.add(new SpeakerVoiceRecord(parts[1], locale, entry.getId(), gender, null));
             }
         }
 
