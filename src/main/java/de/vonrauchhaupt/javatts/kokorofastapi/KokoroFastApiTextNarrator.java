@@ -119,26 +119,23 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
             String[] parts = entry.getId().split("_");
             if (parts.length == 2) {
                 SpeakerGender gender = null;
-                Locale locale = Locale.ENGLISH;
+                final Locale locale;
                 String languagePrefix = parts[0].substring(0, 1);
-                if (languagePrefix.equals("a") || languagePrefix.equals("b")) // american english or british english
-                    locale = Locale.ENGLISH;
-                else if (languagePrefix.equals("e")) // espanol
-                    locale = Locale.forLanguageTag("es");
-                else if (languagePrefix.equals("f"))
-                    locale = Locale.FRENCH;
-                else if (languagePrefix.equals("h"))
-                    locale = Locale.forLanguageTag("hi");
-                else if (languagePrefix.equals("i"))
-                    locale = Locale.ITALIAN;
-                else if (languagePrefix.equals("j"))
-                    locale = Locale.JAPANESE;
-                else if (languagePrefix.equals("p"))
-                    locale = Locale.forLanguageTag("pt");
-                else if (languagePrefix.equals("z"))
-                    locale = Locale.CHINESE;
-                else {
-                    LOGGER.warn("Unknown language prefix: " + languagePrefix + " in kokoro voice id: " + entry.getId() + " - assuming english");
+                switch (languagePrefix) {
+                    case "a", "b" -> // american english or british english
+                            locale = Locale.ENGLISH;
+                    case "e" -> // espanol
+                            locale = Locale.forLanguageTag("es");
+                    case "f" -> locale = Locale.FRENCH;
+                    case "h" -> locale = Locale.forLanguageTag("hi");
+                    case "i" -> locale = Locale.ITALIAN;
+                    case "j" -> locale = Locale.JAPANESE;
+                    case "p" -> locale = Locale.forLanguageTag("pt");
+                    case "z" -> locale = Locale.CHINESE;
+                    default -> {
+                        locale = Locale.ENGLISH;
+                        LOGGER.warn("Unknown language prefix: " + languagePrefix + " in kokoro voice id: " + entry.getId() + " - assuming english");
+                    }
                 }
 
                 String genderPrefix = parts[0].substring(1, 2);
