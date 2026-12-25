@@ -30,10 +30,10 @@ public class PhononTextNarratorTest extends AbstractJUnitTest {
         Set<NarratorModelRecord> models = phononTextNarrator.getModels();
         Assertions.assertFalse(models.isEmpty());
         for (NarratorModelRecord narratorModelRecord : models.stream().sorted(Comparator.comparing(NarratorModelRecord::name)).toList()) {
-            LOGGER.info("Testing model " + narratorModelRecord);
+            LOGGER.info("Testing model {}", narratorModelRecord);
             phononTextNarrator.setModel(narratorModelRecord);
             Set<SpeakerVoiceRecord> voices = phononTextNarrator.getVoices();
-            LOGGER.info("Voices: " + voices.size());
+            LOGGER.info("Voices: {}", voices.size());
             Assertions.assertFalse(voices.isEmpty());
         }
     }
@@ -43,14 +43,14 @@ public class PhononTextNarratorTest extends AbstractJUnitTest {
         PhononTextNarrator phononTextNarrator = newPhononNarrator();
         NarratorModelRecord modelByLanguage = phononTextNarrator.findModelByLanguage(Locale.GERMAN);
         Assertions.assertNotNull(modelByLanguage);
-        LOGGER.info("Model: " + modelByLanguage);
+        LOGGER.info("Model: {}", modelByLanguage);
         phononTextNarrator.setModel(modelByLanguage);
         Set<SpeakerVoiceRecord> voices = phononTextNarrator.getVoices();
-        LOGGER.info("Voices: " + voices.size());
+        LOGGER.info("Voices: {}", voices.size());
         Assertions.assertFalse(voices.isEmpty());
         SpeakerVoiceRecord properVoice = phononTextNarrator.findVoice(SpeakerGender.FEMALE, Locale.GERMAN);
         Assertions.assertNotNull(properVoice);
-        LOGGER.info("Proper voice: " + properVoice);
+        LOGGER.info("Proper voice: {}", properVoice);
         phononTextNarrator.setVoice(properVoice);
         phononTextNarrator.narrateTextDirectly("Dies ist ein Beispieltext. Es hat lange gedauert, aber es ist ein guter Test.");
     }

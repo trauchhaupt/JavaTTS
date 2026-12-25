@@ -153,9 +153,9 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
 
     @Override
     public Set<SpeakerVoiceRecord> getVoices() {
-        int exitValue = 0;
-        String errorOutput = "";
-        String standardOutput = "";
+        int exitValue;
+        String errorOutput;
+        String standardOutput;
         ProcessBuilder PhononProcessBuilder = createPhononProcessBuilder("--list-voices");
         try {
             Process PhononProcess = PhononProcessBuilder.start();

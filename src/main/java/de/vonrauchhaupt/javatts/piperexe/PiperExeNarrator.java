@@ -59,7 +59,7 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
                 modelFilePath = modelFilePath.substring(0, modelFilePath.lastIndexOf(".json"));
                 Path modelFile = Paths.get(modelFilePath);
                 if (!Files.exists(modelFile) || !Files.isRegularFile(modelFile)) {
-                    LOGGER.warn("Model file not complete. The model file " + modelFilePath + " is missing or not a regular file.");
+                    LOGGER.warn("Model file not complete. The model file {} is missing or not a regular file.", modelFilePath);
                     continue;
                 }
 
