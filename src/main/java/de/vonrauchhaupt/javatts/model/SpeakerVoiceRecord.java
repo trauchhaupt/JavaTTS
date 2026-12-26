@@ -21,6 +21,7 @@ public record SpeakerVoiceRecord(@NotNull String name,
         }
     }
 
+    @NotNull
     @Override
     public String toString() {
         return "Speaker '" + name + " (" + language + "/" + gender.name() + ")'";
@@ -39,7 +40,7 @@ public record SpeakerVoiceRecord(@NotNull String name,
     }
 
     @Override
-    public int compareTo(SpeakerVoiceRecord o) {
+    public int compareTo(@NotNull SpeakerVoiceRecord o) {
         if (this.equals(o))
             return 0;
         return Objects.compare(this.name, o.name, String.CASE_INSENSITIVE_ORDER);

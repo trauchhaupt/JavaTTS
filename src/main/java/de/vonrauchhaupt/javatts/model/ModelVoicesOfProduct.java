@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.*;
 
+@SuppressWarnings("unused")
 public class ModelVoicesOfProduct {
     private final TtsProductEnum product;
     protected Map<NarratorModelRecord, Set<SpeakerVoiceRecord>> supportedVoices = new HashMap<>();

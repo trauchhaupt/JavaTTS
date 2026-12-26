@@ -5,8 +5,9 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.*;
 
+@SuppressWarnings("unused")
 public class ProductModelVoiceInfo {
-    private EnumMap<TtsProductEnum, ModelVoicesOfProduct> supportedProducts = new EnumMap<>(TtsProductEnum.class);
+    private final EnumMap<TtsProductEnum, ModelVoicesOfProduct> supportedProducts = new EnumMap<>(TtsProductEnum.class);
 
     public void addSupportedProduct(@NotNull TtsProductEnum product,
                                     @NotNull NarratorModelRecord model,
