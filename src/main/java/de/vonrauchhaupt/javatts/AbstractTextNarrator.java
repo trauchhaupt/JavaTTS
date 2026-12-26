@@ -26,12 +26,13 @@ public abstract class AbstractTextNarrator implements ITextNarrator {
     }
 
     @Override
-    public void setModel(@NotNull NarratorModelRecord model) {
+    public ITextNarrator setModel(@NotNull NarratorModelRecord model) {
         Objects.requireNonNull(model);
         if (this.model != null && this.model.equals(model))
-            return;
+            return this;
         logger().info("Setting model " + model);
         this.model = model;
+        return this;
     }
 
     public void assertOnline() {
@@ -53,13 +54,14 @@ public abstract class AbstractTextNarrator implements ITextNarrator {
     }
 
     @Override
-    public final void setVoice(@NotNull SpeakerVoiceRecord voice) {
+    public final ITextNarrator setVoice(@NotNull SpeakerVoiceRecord voice) {
         Objects.requireNonNull(voice);
         if (this.voice != null && this.voice.equals(voice))
-            return;
+            return this;
 
         logger().info("Setting voice to: " + voice);
         this.voice = voice;
+        return this;
     }
 
     protected abstract Logger logger();

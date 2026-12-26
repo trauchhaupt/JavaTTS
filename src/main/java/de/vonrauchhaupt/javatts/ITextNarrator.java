@@ -75,7 +75,7 @@ public interface ITextNarrator {
     @NotNull
     NarratorModelRecord getModel();
 
-    void setModel(@NotNull NarratorModelRecord model);
+    ITextNarrator setModel(@NotNull NarratorModelRecord model);
 
     @NotNull
     Set<SpeakerVoiceRecord> getVoices();
@@ -146,8 +146,7 @@ public interface ITextNarrator {
     @NotNull
     SpeakerVoiceRecord getVoice();
 
-    void setVoice(@NotNull SpeakerVoiceRecord voice);
-
+    ITextNarrator setVoice(@NotNull SpeakerVoiceRecord voice);
 
     Object prepareNarration(String text);
 

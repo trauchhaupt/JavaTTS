@@ -1,6 +1,7 @@
 package de.vonrauchhaupt.javatts.piperexe;
 
 import de.vonrauchhaupt.javatts.AbstractFilePipelineNarrator;
+import de.vonrauchhaupt.javatts.ITextNarrator;
 import de.vonrauchhaupt.javatts.PropertyKeysEnum;
 import de.vonrauchhaupt.javatts.helper.FileHelper;
 import de.vonrauchhaupt.javatts.model.NarratorErrorTypeEnum;
@@ -81,11 +82,12 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
     }
 
     @Override
-    public void setModel(@NotNull NarratorModelRecord model) {
+    public ITextNarrator setModel(@NotNull NarratorModelRecord model) {
         if (this.model != null && this.model.equals(model))
-            return;
+            return this;
         this.setModel(model);
         voiceOfModel = new SpeakerVoiceRecord(model.name(), model.languages().getFirst(), model.name(), null, null);
+        return this;
     }
 
     @Override
