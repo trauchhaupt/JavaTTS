@@ -9,6 +9,12 @@ public record ProductModelVoiceRecord(@NotNull TtsProductEnum productEnum,
                                       @NotNull NarratorModelRecord model,
                                       @NotNull SpeakerVoiceRecord voice) {
 
+    public ProductModelVoiceRecord {
+        Objects.requireNonNull(productEnum);
+        Objects.requireNonNull(model);
+        Objects.requireNonNull(voice);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;

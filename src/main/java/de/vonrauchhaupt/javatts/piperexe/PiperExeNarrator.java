@@ -62,8 +62,9 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
                     LOGGER.warn("Model file not complete. The model file {} is missing or not a regular file.", modelFilePath);
                     continue;
                 }
-
-                models.add(extractModelInfo(modelFile, configFile));
+                NarratorModelRecord narratorModelRecord = extractModelInfo(modelFile, configFile);
+                if (narratorModelRecord != null)
+                    models.add(narratorModelRecord);
             }
         } catch (Exception e) {
             throw new NarratorException(
@@ -85,7 +86,7 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
     public ITextNarrator setModel(@NotNull NarratorModelRecord model) {
         if (this.model != null && this.model.equals(model))
             return this;
-        this.setModel(model);
+        super.setModel(model);
         voiceOfModel = new SpeakerVoiceRecord(model.name(), model.languages().getFirst(), model.name(), null, null);
         return this;
     }
@@ -136,15 +137,47 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
         return outputFile;
     }
 
-    private NarratorModelRecord extractModelInfo(Path modelFile, Path configFile) {
+    private NarratorModelRecord extractModelInfo(@NotNull Path modelFile, @NotNull Path configFile) {
+        Objects.requireNonNull(modelFile);
+        Objects.requireNonNull(configFile);
         JsonNode rootNode = OBJECT_MAPPER.readTree(configFile.toFile());
         JsonNode languagesNode = rootNode.get("language").get("family");
         JsonNode modelNameNode = rootNode.get("dataset");
         JsonNode sampleRateNode = rootNode.get("audio").get("sample_rate");
-        return new NarratorModelRecord(modelNameNode.stringValue().trim(),
+        if (modelNameNode == null) {
+            LOGGER.warn("Model name is missing in config file {}", configFile);
+            return null;
+        }
+        String modelName = modelNameNode.stringValue();
+        if (modelName == null || modelName.isBlank()) {
+            LOGGER.warn("Model name is empty in config file {}", configFile);
+            return null;
+        }
+        modelName = modelName.trim();
+        Locale language;
+        if (languagesNode == null || languagesNode.stringValue() == null || languagesNode.stringValue().isBlank()) {
+            LOGGER.warn("Language is missing in config file {} - using ENGLISH", configFile);
+            language = Locale.ENGLISH;
+        } else {
+            String languageCode = languagesNode.stringValue().trim();
+            language = Locale.forLanguageTag(languageCode);
+            if (language == null) {
+                LOGGER.warn("Language is nonsense ({}) in config file {} - using ENGLISH", languageCode, configFile);
+                language = Locale.ENGLISH;
+            }
+        }
+        final int sampleRate;
+        if (sampleRateNode == null || sampleRateNode.intValue() <= 0) {
+            LOGGER.warn("Sample rate is missing in config file {} - using 16000", configFile);
+            sampleRate = 16000;
+        } else {
+            sampleRate = sampleRateNode.intValue();
+        }
+
+        return new NarratorModelRecord(modelName.trim(),
                 modelFile,
-                List.of(Locale.forLanguageTag(languagesNode.stringValue().trim())),
-                sampleRateNode.intValue());
+                List.of(language),
+                sampleRate);
     }
 
 }

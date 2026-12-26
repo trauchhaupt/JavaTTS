@@ -10,4 +10,5 @@ module de.vonrauchhaupt.javatts {
 
     exports de.vonrauchhaupt.javatts;
     exports de.vonrauchhaupt.javatts.model;
+    exports de.vonrauchhaupt.javatts.helper;
 }

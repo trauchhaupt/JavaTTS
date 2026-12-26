@@ -20,10 +20,10 @@ public class NarratorServiceTest extends AbstractJUnitTest {
         SpeakerVoiceRecord properVoice = instance.getNarrator().findVoice(SpeakerGender.FEMALE, Locale.GERMAN);
         instance.getNarrator().setVoice(properVoice);
         Assertions.assertNotNull(instance);
-        instance.narrate("Am Wochenende bin ich mit dem Fahrrad durch den Knoblauchsland-Bereich Richtung Nürnberg gefahren. \n" +
+        instance.narrate(modelByLanguage, properVoice, "Am Wochenende bin ich mit dem Fahrrad durch den Knoblauchsland-Bereich Richtung Nürnberg gefahren. \n" +
                 "Auf den Feldwegen war es angenehm ruhig, nur ein paar Spaziergänger und Jogger waren unterwegs. " +
                 "In einem kleinen Hofladen habe ich frische Äpfel und Brötchen geholt, bevor es wieder nach Hause ging – " +
-                "genau die richtige Pause nach einer langen Woche.");
+                "genau die richtige Pause nach einer langen Woche.", null);
 
         NarratorService.awaitIdle();
     }
@@ -38,10 +38,10 @@ public class NarratorServiceTest extends AbstractJUnitTest {
         SpeakerVoiceRecord properVoice = instance.getNarrator().findVoice(SpeakerGender.FEMALE, Locale.GERMAN);
         instance.getNarrator().setVoice(properVoice);
         Assertions.assertNotNull(instance);
-        instance.narrate("Am Wochenende bin ich mit dem Fahrrad durch den Knoblauchsland-Bereich Richtung Nürnberg gefahren. \n" +
+        instance.narrate(modelByLanguage, properVoice, "Am Wochenende bin ich mit dem Fahrrad durch den Knoblauchsland-Bereich Richtung Nürnberg gefahren. \n" +
                 "Auf den Feldwegen war es angenehm ruhig, nur ein paar Spaziergänger und Jogger waren unterwegs. " +
                 "In einem kleinen Hofladen habe ich frische Äpfel und Brötchen geholt, bevor es wieder nach Hause ging – " +
-                "genau die richtige Pause nach einer langen Woche.");
+                "genau die richtige Pause nach einer langen Woche.", null);
 
         NarratorService.awaitIdle();
     }
@@ -57,9 +57,9 @@ public class NarratorServiceTest extends AbstractJUnitTest {
         SpeakerVoiceRecord properVoice = instance.getNarrator().getDefaultVoice();
         instance.getNarrator().setVoice(properVoice);
         Assertions.assertNotNull(instance);
-        instance.narrate("Over the weekend, I rode my bike through the Knoblauchsland area toward Nuremberg.\n" +
+        instance.narrate(modelByLanguage, properVoice, "Over the weekend, I rode my bike through the Knoblauchsland area toward Nuremberg.\n" +
                 "Along the dirt paths it was pleasantly quiet, with only a few walkers and joggers out and about. " +
-                "I picked up fresh apples and bread rolls at a small farm shop before heading back home—just the right break after a long week.");
+                "I picked up fresh apples and bread rolls at a small farm shop before heading back home—just the right break after a long week.", null);
 
         NarratorService.awaitIdle();
     }

@@ -12,8 +12,12 @@ public record NarratorModelRecord(@NotNull String name,
                                   List<Locale> languages,
                                   int samplingRate) implements Comparable<NarratorModelRecord> {
 
-    @NotNull
+    public NarratorModelRecord {
+        Objects.requireNonNull(name);
+    }
+
     @Override
+    @NotNull
     public String toString() {
         return name + (path != null ? " (" + path + ")" : "");
     }

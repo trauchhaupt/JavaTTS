@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class NarratorService {
     private static final Logger LOGGER = LogManager.getLogger(NarratorService.class);
     private static final Properties properties = new Properties();
+    private static final Object LOCK = new Object();
     private static final Map<TtsProductEnum, NarratorService> instances = new EnumMap<>(TtsProductEnum.class);
     private static final BlockingQueue<NarrationTextFragmentRecord> inputQueue = new LinkedBlockingQueue<>();
     private static final BlockingQueue<NarrationPreparedFragmentRecord> outputQueue = new LinkedBlockingQueue<>();
@@ -94,33 +95,49 @@ public class NarratorService {
 
     private static void runLoopToCheckInputQueue() {
         while (!Thread.currentThread().isInterrupted()) {
-
             // Blocks (sleeps) efficiently until an item is available
+            boolean handedOff = false;
+            NarrationTextFragmentRecord item = null;
             try {
-                NarrationTextFragmentRecord item = inputQueue.take();
-                boolean handedOff = false;
-                try {
-                    Object preparation = item.narratorService.narrator.prepareNarration(item.text());
-                    if (preparation != null) {
-                        outputQueue.put(new NarrationPreparedFragmentRecord(item, preparation));
-                        handedOff = true;
-                    }
-
-                } catch (RuntimeException e) {
-                    // Log and keep the single worker alive for subsequent items
-                    LOGGER.error("Failed to prepare narration for \"{}\"", item.text(), e);
-                } finally {
-                    if (!handedOff) {
-                        // Dropped, filtered, or failed before Queue 2 -> release party here
-                        decreaseWaitNo();
-                    }
+                item = inputQueue.take();
+                item.narratorService.narrator.setModel(item.model())
+                        .setVoice(item.voice());
+                Object preparation = item.narratorService.narrator.prepareNarration(item.text());
+                if (preparation != null) {
+                    outputQueue.put(new NarrationPreparedFragmentRecord(item, preparation));
+                    handedOff = true;
                 }
-
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
+            } catch (RuntimeException e) {
+                // Log and keep the single worker alive for subsequent items
+                LOGGER.error("Failed to prepare narration for \"{}\"", item.text(), e);
+            } finally {
+                if (!handedOff) {
+                    // Dropped, filtered, or failed before Queue 2 -> release party here
+                    decreaseWaitNo();
+                    fireOnNarrated(item);
+                }
             }
         }
+    }
+
+    private static void fireOnNarrated(NarrationPreparedFragmentRecord item) {
+        if (item == null)
+            return;
+        fireOnNarrated(item.textFragment());
+    }
+
+    private static void fireOnNarrated(NarrationTextFragmentRecord item) {
+        if (item == null)
+            return;
+        fireOnNarrated(item.onNarrated());
+    }
+
+    private static void fireOnNarrated(Runnable onNarrated) {
+        if (onNarrated != null)
+            new Thread(onNarrated).start();
     }
 
     private static void runLoopToCheckOutputQueue() {
@@ -137,14 +154,19 @@ public class NarratorService {
                 // Log and keep the single worker alive for subsequent items
                 LOGGER.error("Failed to narrate \"{}\"", item == null ? "null" : item.textFragment.text(), e);
             } finally {
-                if (item != null)
+                if (item != null) {
                     decreaseWaitNo();
+                }
+                fireOnNarrated(item);
             }
         }
     }
 
     public static void initialize(Properties properties) {
+        if ( properties.equals(NarratorService.properties))
+            return;
         NarratorService.properties.putAll(properties);
+        instances.clear();
     }
 
     /**
@@ -188,19 +210,88 @@ public class NarratorService {
         NarratorService.tempo = tempo;
     }
 
+    public static void cancelAllNarrations() {
+        synchronized (LOCK) {
+            ExecutorService oldInputExecutor = inputExecutor;
+            inputExecutor = null; // Or keep a non-null sentinel / guard reads
+            ExecutorService oldOutputExecutor = outputExecutor;
+            outputExecutor = null;
+
+            if (oldInputExecutor != null) {
+                oldInputExecutor.shutdownNow(); // Attempts to interrupt active task; drops queued tasks
+            }
+            if (oldOutputExecutor != null) {
+                oldOutputExecutor.shutdownNow();
+            }
+
+            inputQueue.clear();
+            outputQueue.clear();
+
+            if (NarratorService.inputExecutor == null) {
+                NarratorService.inputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory());
+                NarratorService.inputExecutor.submit(NarratorService::runLoopToCheckInputQueue);
+            }
+            if (NarratorService.outputExecutor == null) {
+                NarratorService.outputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory());
+                NarratorService.outputExecutor.submit(NarratorService::runLoopToCheckOutputQueue);
+            }
+        }
+    }
+
     public ITextNarrator getNarrator() {
         return narrator;
     }
 
-    public void narrate(String text) {
+    public static boolean isNarrating() {
+        return pipelineInFlight.getUnarrivedParties() > 0;
+    }
+
+    public static boolean narrate(@NotNull String product,
+                                  @NotNull String model,
+                                  @NotNull String voice,
+                                  String text,
+                                  Runnable onNarrated)
+    {
+        if (text == null || text.isBlank()) {
+            return false;
+        }
+        Set<TtsProductEnum> supportedProducts = NarratorService.getSupportedProducts();
+        if ( supportedProducts.isEmpty() ) {
+            return false;
+        }
+        TtsProductEnum ttsProductEnum = supportedProducts.stream()
+                .filter(x -> x.name().equalsIgnoreCase(product))
+                .findFirst()
+                .orElse(null);
+        if ( ttsProductEnum == null ) {
+            ttsProductEnum = supportedProducts.stream().findFirst().orElse(null);
+        }
+        NarratorService curNarratorService = getInstance(ttsProductEnum);
+        ITextNarrator tmpNarrator = curNarratorService.getNarrator();
+        NarratorModelRecord modelByName = tmpNarrator.findModelByName(model);
+        tmpNarrator.setModel(modelByName);
+        SpeakerVoiceRecord voiceByName = tmpNarrator.findVoiceByName(voice);
+        tmpNarrator.setVoice(voiceByName);
+        curNarratorService.narrate(modelByName, voiceByName, text, onNarrated);
+        return true;
+    }
+
+    public void narrate(@NotNull NarratorModelRecord model,
+                        @NotNull SpeakerVoiceRecord voice,
+                        String text,
+                        Runnable onNarrated) {
         if (text == null || text.isBlank())
             return;
+        Objects.requireNonNull(model);
+        Objects.requireNonNull(voice);
         increaseWaitNo();
         try {
             List<String> strings = StringHelper.splitSentences(text, narrator.getVoice().language());
-            for (String sentence : strings) {
+            for (int i = 0; i < strings.size(); i++) {
+                String sentence = strings.get(i);
                 try {
-                    inputQueue.add(new NarrationTextFragmentRecord(this, sentence));
+                    // only call back onNarrated if this is the last sentence
+                    inputQueue.add(new NarrationTextFragmentRecord(this, model, voice, sentence, (i == strings.size() - 1) ? onNarrated : null));
                     increaseWaitNo();
                 } catch (Exception e) {
                     decreaseWaitNo();
@@ -214,10 +305,24 @@ public class NarratorService {
         }
     }
 
-    private record NarrationTextFragmentRecord(NarratorService narratorService, String text) {
-
+    private record NarrationTextFragmentRecord(@NotNull NarratorService narratorService,
+                                               @NotNull NarratorModelRecord model,
+                                               @NotNull SpeakerVoiceRecord voice,
+                                               @NotNull String text,
+                                               Runnable onNarrated) {
+        public NarrationTextFragmentRecord {
+            Objects.requireNonNull(narratorService);
+            Objects.requireNonNull(model);
+            Objects.requireNonNull(voice);
+            Objects.requireNonNull(text);
+        }
     }
 
-    private record NarrationPreparedFragmentRecord(NarrationTextFragmentRecord textFragment, Object preparation) {
+    private record NarrationPreparedFragmentRecord(@NotNull NarrationTextFragmentRecord textFragment,
+                                                   Object preparation) {
+        public NarrationPreparedFragmentRecord {
+            Objects.requireNonNull(textFragment);
+        }
     }
+
 }
