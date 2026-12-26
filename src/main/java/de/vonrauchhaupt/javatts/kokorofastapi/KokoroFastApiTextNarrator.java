@@ -7,6 +7,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -22,6 +23,29 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
     private String kokoroFastApiServer = "http://localhost:8880";
 
     @Override
+    public boolean checkIfPresent() {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(kokoroFastApiServer + "/health"))
+                .timeout(Duration.ofSeconds(1))
+                .GET()
+                .build();
+
+        try {
+            HttpResponse<Void> response = client.send(
+                    request,
+                    HttpResponse.BodyHandlers.discarding()
+            );
+            int status = response.statusCode();
+            return status >= 200 && status < 300;
+        } catch (IOException e) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    @Override
     public void setup(Properties properties) {
         client = HttpClient.newHttpClient();
         objectMapper = new ObjectMapper();
@@ -32,6 +56,7 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
 
     @Override
     public Set<NarratorModelRecord> getModels() {
+        assertOnline();
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(kokoroFastApiServer + "/v1/models"))
@@ -78,6 +103,7 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
 
     @Override
     public Set<SpeakerVoiceRecord> getVoices() {
+        assertOnline();
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(kokoroFastApiServer + "/v1/audio/voices"))
@@ -156,6 +182,7 @@ public class KokoroFastApiTextNarrator extends AbstractFilePipelineNarrator {
 
     @Override
     public Object prepareNarration(String text) {
+        assertOnline();
         if (text == null || text.isBlank())
             return null;
         Path outputFile = newOutputWavPath(Path.of("."));

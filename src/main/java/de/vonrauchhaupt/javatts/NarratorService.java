@@ -2,6 +2,9 @@ package de.vonrauchhaupt.javatts;
 
 import de.vonrauchhaupt.javatts.helper.StringHelper;
 import de.vonrauchhaupt.javatts.kokorofastapi.KokoroFastApiTextNarrator;
+import de.vonrauchhaupt.javatts.model.NarratorModelRecord;
+import de.vonrauchhaupt.javatts.model.ProductModelVoiceInfo;
+import de.vonrauchhaupt.javatts.model.SpeakerVoiceRecord;
 import de.vonrauchhaupt.javatts.phonon.PhononTextNarrator;
 import de.vonrauchhaupt.javatts.piperexe.PiperExeNarrator;
 import jakarta.validation.constraints.NotNull;
@@ -36,6 +39,34 @@ public class NarratorService {
             throw new IllegalArgumentException("Unsupported product: " + product);
         }
         narrator.setup(properties);
+    }
+
+    @NotNull
+    public static Set<TtsProductEnum> getSupportedProducts() {
+        Set<TtsProductEnum> supportedProducts = new HashSet<>();
+        for (TtsProductEnum curTtsProduct : TtsProductEnum.values()) {
+            if (getInstance(curTtsProduct).getNarrator().checkIfPresent())
+                supportedProducts.add(curTtsProduct);
+        }
+        return supportedProducts;
+    }
+
+    @NotNull
+    public static ProductModelVoiceInfo queryAllInfos() {
+        ProductModelVoiceInfo returnValue = new ProductModelVoiceInfo();
+        for (TtsProductEnum supportedProduct : getSupportedProducts()) {
+            NarratorService curService = getInstance(supportedProduct);
+            ITextNarrator curNarrator = curService.getNarrator();
+            Set<NarratorModelRecord> models = curNarrator.getModels();
+            for (NarratorModelRecord model : models) {
+                curNarrator.setModel(model);
+                Set<SpeakerVoiceRecord> voices = curNarrator.getVoices();
+                for (SpeakerVoiceRecord voice : voices) {
+                    returnValue.addSupportedProduct(supportedProduct, model, voice);
+                }
+            }
+        }
+        return returnValue;
     }
 
     public static NarratorService getInstance(@NotNull TtsProductEnum product) {

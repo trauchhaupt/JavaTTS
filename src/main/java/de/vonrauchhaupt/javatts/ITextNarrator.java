@@ -12,6 +12,8 @@ import java.util.stream.Collectors;
 @SuppressWarnings("unused")
 public interface ITextNarrator {
 
+    boolean checkIfPresent();
+
     /**
      * Initializes the narrator.
      */

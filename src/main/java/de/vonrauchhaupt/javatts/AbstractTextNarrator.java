@@ -28,8 +28,15 @@ public abstract class AbstractTextNarrator implements ITextNarrator {
     @Override
     public void setModel(@NotNull NarratorModelRecord model) {
         Objects.requireNonNull(model);
+        if (this.model != null && this.model.equals(model))
+            return;
         logger().info("Setting model " + model);
         this.model = model;
+    }
+
+    public void assertOnline() {
+        if (!checkIfPresent())
+            throw new NarratorException(NarratorErrorTypeEnum.EXECUTION_FAILED, "Narrator '" + this.getClass().getName() + "' is not online");
     }
 
     @NotNull
@@ -48,6 +55,9 @@ public abstract class AbstractTextNarrator implements ITextNarrator {
     @Override
     public final void setVoice(@NotNull SpeakerVoiceRecord voice) {
         Objects.requireNonNull(voice);
+        if (this.voice != null && this.voice.equals(voice))
+            return;
+
         logger().info("Setting voice to: " + voice);
         this.voice = voice;
     }

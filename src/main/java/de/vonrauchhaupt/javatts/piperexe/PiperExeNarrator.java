@@ -26,25 +26,24 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
     private SpeakerVoiceRecord voiceOfModel;
 
     @Override
-    public void setup(@NotNull Properties properties) throws NarratorException {
-        if (!properties.containsKey(PropertyKeysEnum.PIPER_EXE_HOME.name()))
-            throw new NarratorException(NarratorErrorTypeEnum.PROPERTY_NOT_FOUND,
-                    "Missing property '" + PropertyKeysEnum.PIPER_EXE_HOME.name() + "'");
+    public boolean checkIfPresent() {
+        return Files.exists(piperExeExecutable);
+    }
 
+    @Override
+    public void setup(@NotNull Properties properties) throws NarratorException {
+
+        if (!properties.containsKey(PropertyKeysEnum.PIPER_EXE_HOME.name())) {
+            LOGGER.error("Missing property '" + PropertyKeysEnum.PIPER_EXE_HOME.name() + "'");
+            return;
+        }
         piperExeHome = Paths.get(properties.getProperty(PropertyKeysEnum.PIPER_EXE_HOME.name()));
-        if (!Files.exists(piperExeHome)) {
-            throw new NarratorException(NarratorErrorTypeEnum.INSTALLATION_NOT_FOUND,
-                    "The '" + PropertyKeysEnum.PIPER_EXE_HOME.name() + "' property points to a non-existing directory: " + piperExeHome);
-        }
         piperExeExecutable = piperExeHome.resolve("piper.exe");
-        if (!Files.exists(piperExeExecutable)) {
-            throw new NarratorException(NarratorErrorTypeEnum.INSTALLATION_NOT_FOUND,
-                    "The piper executable '" + piperExeExecutable + "' cannot be found");
-        }
     }
 
     @Override
     public Set<NarratorModelRecord> getModels() {
+        assertOnline();
         Path modelsDirectory = piperExeHome.resolve("models");
         if (!Files.exists(modelsDirectory)) {
             throw new NarratorException(NarratorErrorTypeEnum.NO_MODEL_FOUND, "The model directory '" + modelsDirectory + "' cannot be found");
@@ -82,8 +81,10 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
     }
 
     @Override
-    public void setModel(NarratorModelRecord model) {
-        super.setModel(model);
+    public void setModel(@NotNull NarratorModelRecord model) {
+        if (this.model != null && this.model.equals(model))
+            return;
+        this.setModel(model);
         voiceOfModel = new SpeakerVoiceRecord(model.name(), model.languages().getFirst(), model.name(), null, null);
     }
 
@@ -117,6 +118,7 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
 
     @Override
     public Object prepareNarration(String text) {
+        assertOnline();
         Path outputFile = newOutputWavPath(piperExeHome);
         NarratorModelRecord model = getModel();
         ProcessBuilder piperProcessBuilder = createPiperProcessBuilder(

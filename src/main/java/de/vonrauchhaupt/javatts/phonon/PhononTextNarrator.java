@@ -32,8 +32,8 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
     private static final Pattern LINE_PATTERN_VOICES_LIST = Pattern.compile("^(\\S+)\\s+(\\S+)\\s+(\\S+)\\s+(.*)$");
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-    private Path PhononHome;
-    private Path PhononExecutable;
+    private Path phononHome;
+    private Path phononExecutable;
 
     private static Set<SpeakerVoiceRecord> parseVoices(String output) {
         Set<SpeakerVoiceRecord> voices = new LinkedHashSet<>();
@@ -65,26 +65,25 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
         return voices;
     }
 
-    public void setup(@NotNull Properties properties) throws NarratorException {
-        if (!properties.containsKey(PropertyKeysEnum.PHONON_HOME.name()))
-            throw new NarratorException(NarratorErrorTypeEnum.PROPERTY_NOT_FOUND,
-                    "Missing property '" + PropertyKeysEnum.PHONON_HOME.name() + "'");
+    @Override
+    public boolean checkIfPresent() {
+        return Files.exists(phononExecutable);
+    }
 
-        PhononHome = Paths.get(properties.getProperty(PropertyKeysEnum.PHONON_HOME.name()));
-        if (!Files.exists(PhononHome)) {
-            throw new NarratorException(NarratorErrorTypeEnum.INSTALLATION_NOT_FOUND,
-                    "The '" + PropertyKeysEnum.PHONON_HOME.name() + "' property points to a non-existing directory: " + PhononHome);
+    public void setup(@NotNull Properties properties) throws NarratorException {
+        if (!properties.containsKey(PropertyKeysEnum.PHONON_HOME.name())) {
+            LOGGER.error("Missing property '" + PropertyKeysEnum.PHONON_HOME.name() + "'");
+            return;
         }
-        PhononExecutable = PhononHome.resolve("ptts.exe");
-        if (!Files.exists(PhononExecutable)) {
-            throw new NarratorException(NarratorErrorTypeEnum.INSTALLATION_NOT_FOUND,
-                    "The Phonon executable '" + PhononExecutable + "' cannot be found");
-        }
+
+        phononHome = Paths.get(properties.getProperty(PropertyKeysEnum.PHONON_HOME.name()));
+        phononExecutable = phononHome.resolve("ptts.exe");
     }
 
     @Override
     public Set<NarratorModelRecord> getModels() {
-        Path modelsDirectory = PhononHome.resolve("models");
+        assertOnline();
+        Path modelsDirectory = phononHome.resolve("models");
         if (!Files.exists(modelsDirectory)) {
             throw new NarratorException(NarratorErrorTypeEnum.NO_MODEL_FOUND, "The model directory '" + modelsDirectory + "' cannot be found");
         }
@@ -142,17 +141,18 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
 
     private ProcessBuilder createPhononProcessBuilder(String... parameters) {
         List<String> commands = new ArrayList<>();
-        commands.add(PhononExecutable.toAbsolutePath().toString());
+        commands.add(phononExecutable.toAbsolutePath().toString());
         commands.add("--model");
         commands.add(getModel().path().toAbsolutePath().toString());
         commands.addAll(List.of(parameters));
         ProcessBuilder returnValue = new ProcessBuilder(commands);
-        returnValue.directory(PhononHome.toFile());
+        returnValue.directory(phononHome.toFile());
         return returnValue;
     }
 
     @Override
     public Set<SpeakerVoiceRecord> getVoices() {
+        assertOnline();
         int exitValue;
         String errorOutput;
         String standardOutput;
@@ -194,9 +194,10 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
 
     @Override
     public Path prepareNarration(String text) {
+        assertOnline();
         if (text == null || text.isBlank())
             return null;
-        Path outputFile = newOutputWavPath(PhononHome);
+        Path outputFile = newOutputWavPath(phononHome);
         SpeakerVoiceRecord curVoice = getVoice();
         ProcessBuilder PhononProcessBuilder = createPhononProcessBuilder("--lang",
                 curVoice.language().getLanguage(),
