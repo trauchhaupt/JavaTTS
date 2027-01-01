@@ -32,9 +32,11 @@ public abstract class AbstractFilePipelineNarrator extends AbstractTextNarrator 
                                                String inputOverOutputStream,
                                                Path outputFile) {
         String errorOutput = "";
+        Process wavFileCreationProcess = null;
         try {
             logger().debug("Executing command " + ProcessHelper.toCommandLine(pb) + " to create .wav file");
-            Process tmpWavFileCreationProcess = pb.start();
+            final Process tmpWavFileCreationProcess = pb.start();
+            wavFileCreationProcess = tmpWavFileCreationProcess;
             CompletableFuture<String> stderrFuture = CompletableFuture.supplyAsync(() ->
                     StreamHelper.readAll(tmpWavFileCreationProcess.getErrorStream()));
 
@@ -51,8 +53,22 @@ public abstract class AbstractFilePipelineNarrator extends AbstractTextNarrator 
                 throw new NarratorException(NarratorErrorTypeEnum.NARRATION_FAILED,
                         "Command  " + pb.command() + " failed with error code " + exitCode);
         } catch (Exception e) {
-            throw new NarratorException(NarratorErrorTypeEnum.NARRATION_FAILED,
-                    "Command  " + pb.command() + " failed with error " + errorOutput, e);
+            if (wavFileCreationProcess != null) {
+                try {
+                    wavFileCreationProcess.destroy();
+                } catch (Exception ignore) {
+                }
+            }
+            try {
+                Files.deleteIfExists(outputFile);
+            } catch (IOException ignore) {
+            }
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            } else {
+                throw new NarratorException(NarratorErrorTypeEnum.NARRATION_FAILED,
+                        "Command  " + pb.command() + " failed with error " + errorOutput, e);
+            }
         }
         if (!Files.exists(outputFile)) {
             throw new NarratorException(NarratorErrorTypeEnum.NARRATION_FAILED, "Failed to read intermediate wav file " + outputFile);

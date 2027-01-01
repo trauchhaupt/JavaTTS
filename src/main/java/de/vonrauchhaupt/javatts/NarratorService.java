@@ -163,7 +163,7 @@ public class NarratorService {
     }
 
     public static void initialize(Properties properties) {
-        if ( properties.equals(NarratorService.properties))
+        if (properties.equals(NarratorService.properties))
             return;
         NarratorService.properties.putAll(properties);
         instances.clear();
@@ -212,6 +212,7 @@ public class NarratorService {
 
     public static void cancelAllNarrations() {
         synchronized (LOCK) {
+            increaseWaitNo();
             ExecutorService oldInputExecutor = inputExecutor;
             inputExecutor = null; // Or keep a non-null sentinel / guard reads
             ExecutorService oldOutputExecutor = outputExecutor;
@@ -235,11 +236,10 @@ public class NarratorService {
                 NarratorService.outputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory());
                 NarratorService.outputExecutor.submit(NarratorService::runLoopToCheckOutputQueue);
             }
+            while (pipelineInFlight.getUnarrivedParties() > 0) {
+                decreaseWaitNo();
+            }
         }
-    }
-
-    public ITextNarrator getNarrator() {
-        return narrator;
     }
 
     public static boolean isNarrating() {
@@ -250,20 +250,19 @@ public class NarratorService {
                                   @NotNull String model,
                                   @NotNull String voice,
                                   String text,
-                                  Runnable onNarrated)
-    {
+                                  Runnable onNarrated) {
         if (text == null || text.isBlank()) {
             return false;
         }
         Set<TtsProductEnum> supportedProducts = NarratorService.getSupportedProducts();
-        if ( supportedProducts.isEmpty() ) {
+        if (supportedProducts.isEmpty()) {
             return false;
         }
         TtsProductEnum ttsProductEnum = supportedProducts.stream()
                 .filter(x -> x.name().equalsIgnoreCase(product))
                 .findFirst()
                 .orElse(null);
-        if ( ttsProductEnum == null ) {
+        if (ttsProductEnum == null) {
             ttsProductEnum = supportedProducts.stream().findFirst().orElse(null);
         }
         NarratorService curNarratorService = getInstance(ttsProductEnum);
@@ -274,6 +273,10 @@ public class NarratorService {
         tmpNarrator.setVoice(voiceByName);
         curNarratorService.narrate(modelByName, voiceByName, text, onNarrated);
         return true;
+    }
+
+    public ITextNarrator getNarrator() {
+        return narrator;
     }
 
     public void narrate(@NotNull NarratorModelRecord model,
