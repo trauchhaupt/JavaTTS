@@ -27,7 +27,9 @@ public class NarratorService {
     private static ExecutorService outputExecutor = null;
     private static ExecutorService inputExecutor = null;
     private static float tempo = 1.0f;
+    private static AtomicInteger threadCounter = new AtomicInteger(1);
     private final ITextNarrator narrator;
+    private static Map<String, Thread> currentNarratorThreads = new HashMap<>() ;
 
     private NarratorService(TtsProductEnum product) {
         if (product == TtsProductEnum.PHONON) {
@@ -72,29 +74,30 @@ public class NarratorService {
 
     public static NarratorService getInstance(@NotNull TtsProductEnum product) {
         Objects.requireNonNull(product);
-        if (NarratorService.inputExecutor == null) {
-            NarratorService.inputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory());
-            NarratorService.inputExecutor.submit(NarratorService::runLoopToCheckInputQueue);
+        synchronized (LOCK) {
+            if (NarratorService.inputExecutor == null) {
+                NarratorService.inputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory("inputQueue"));
+                NarratorService.inputExecutor.submit(NarratorService::runLoopToCheckInputQueue);
+            }
+            if (NarratorService.outputExecutor == null) {
+                NarratorService.outputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory("outputQueue"));
+                NarratorService.outputExecutor.submit(NarratorService::runLoopToCheckOutputQueue);
+            }
         }
-        if (NarratorService.outputExecutor == null) {
-            NarratorService.outputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory());
-            NarratorService.outputExecutor.submit(NarratorService::runLoopToCheckOutputQueue);
-        }
-
         return instances.computeIfAbsent(product, NarratorService::new);
     }
 
-    private static ThreadFactory daemonThreadFactory() {
-        AtomicInteger counter = new AtomicInteger(1);
+    private static ThreadFactory daemonThreadFactory(String queueName) {
         return runnable -> {
-            Thread thread = new Thread(runnable, "NarratorService-" + counter.getAndIncrement());
+            Thread thread = new Thread(runnable, "NarratorService (" + queueName + ")-" + threadCounter.getAndIncrement());
             thread.setDaemon(true);
+            currentNarratorThreads.put(queueName, thread);
             return thread;
         };
     }
 
     private static void runLoopToCheckInputQueue() {
-        while (!Thread.currentThread().isInterrupted()) {
+        while (!Thread.currentThread().isInterrupted() && Thread.currentThread().equals(currentNarratorThreads.get("inputQueue"))) {
             // Blocks (sleeps) efficiently until an item is available
             boolean handedOff = false;
             NarrationTextFragmentRecord item = null;
@@ -142,8 +145,9 @@ public class NarratorService {
     }
 
     private static void runLoopToCheckOutputQueue() {
-        while (!Thread.currentThread().isInterrupted()) {
+        while (!Thread.currentThread().isInterrupted() && Thread.currentThread().equals(currentNarratorThreads.get("outputQueue"))) {
             NarrationPreparedFragmentRecord item = null;
+            boolean completedNormally = false;
             try {
                 // Blocks (sleeps) efficiently until an item is available
                 item = outputQueue.take();
@@ -213,34 +217,59 @@ public class NarratorService {
     }
 
     public static void cancelAllNarrations() {
+        ExecutorService oldInputExecutor = null;
+        ExecutorService oldOutputExecutor = null;
         synchronized (LOCK) {
             increaseWaitNo();
-            ExecutorService oldInputExecutor = inputExecutor;
+            oldInputExecutor = NarratorService.inputExecutor;
+            oldOutputExecutor = NarratorService.outputExecutor;
             inputExecutor = null; // Or keep a non-null sentinel / guard reads
-            ExecutorService oldOutputExecutor = outputExecutor;
             outputExecutor = null;
 
             if (oldInputExecutor != null) {
                 oldInputExecutor.shutdownNow(); // Attempts to interrupt active task; drops queued tasks
+                try {
+                    oldInputExecutor.awaitTermination(1, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    LOGGER.warn("Could not shutdown input executor", e);
+                }
             }
             if (oldOutputExecutor != null) {
                 oldOutputExecutor.shutdownNow();
+                try {
+                    oldOutputExecutor.awaitTermination(1, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    LOGGER.warn("Could not shutdown output executor", e);
+                }
             }
 
             inputQueue.clear();
             outputQueue.clear();
 
             if (NarratorService.inputExecutor == null) {
-                NarratorService.inputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory());
+                NarratorService.inputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory("inputQueue"));
                 NarratorService.inputExecutor.submit(NarratorService::runLoopToCheckInputQueue);
             }
             if (NarratorService.outputExecutor == null) {
-                NarratorService.outputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory());
+                NarratorService.outputExecutor = Executors.newSingleThreadExecutor(daemonThreadFactory("outputQueue"));
                 NarratorService.outputExecutor.submit(NarratorService::runLoopToCheckOutputQueue);
             }
             while (pipelineInFlight.getUnarrivedParties() > 0) {
                 decreaseWaitNo();
             }
+        }
+        awaitQuietly(oldInputExecutor, "inputExecutor");
+        awaitQuietly(oldOutputExecutor, "outputExecutor");
+    }
+
+    private static void awaitQuietly(ExecutorService exec, String name) {
+        if (exec == null) return;
+        try {
+            if (!exec.awaitTermination(20, TimeUnit.SECONDS)) {
+                LOGGER.warn("{} did not terminate within timeout after shutdownNow()", name);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -329,5 +358,4 @@ public class NarratorService {
             Objects.requireNonNull(textFragment);
         }
     }
-
 }

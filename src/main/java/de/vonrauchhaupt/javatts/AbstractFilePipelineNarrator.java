@@ -78,6 +78,11 @@ public abstract class AbstractFilePipelineNarrator extends AbstractTextNarrator 
 
     @Override
     public void narrate(Object preparedText, float tempo) {
+        if (preparedText == null)
+            return;
+        if (!(preparedText instanceof Path))
+            throw new IllegalArgumentException("Prepared text must be a Path, but was " + preparedText + " of type " + preparedText.getClass() + "");
+        logger().info("Playing prepared text " + preparedText);
         WavHelper.playWavAndDelete((Path) preparedText, tempo);
     }
 }
