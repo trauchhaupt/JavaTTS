@@ -199,13 +199,14 @@ public class PhononTextNarrator extends AbstractFilePipelineNarrator {
             return null;
         Path outputFile = newOutputWavPath(phononHome);
         SpeakerVoiceRecord curVoice = getVoice();
+        String cleadNarrationText = cleanNarrationText(text);
         ProcessBuilder PhononProcessBuilder = createPhononProcessBuilder("--lang",
                 curVoice.language().getLanguage(),
                 "--voice",
                 curVoice.name(),
                 "-o",
                 outputFile.toAbsolutePath().toString(),
-                text);
+                cleadNarrationText);
         leechFileFromProcessBuilder(PhononProcessBuilder,
                 null,
                 outputFile);

@@ -51,7 +51,10 @@ public abstract class AbstractFilePipelineNarrator extends AbstractTextNarrator 
             errorOutput = stderrFuture.join();
             if (exitCode != 0)
                 throw new NarratorException(NarratorErrorTypeEnum.NARRATION_FAILED,
-                        "Command  " + pb.command() + " failed with error code " + exitCode);
+                        "Command  " + pb.command() + " failed with error code " + exitCode + " and error output " + errorOutput);
+            if (!Files.exists(outputFile)) {
+                throw new IOException("Failed to read intermediate wav file " + outputFile);
+            }
         } catch (Exception e) {
             if (wavFileCreationProcess != null) {
                 try {
@@ -70,9 +73,7 @@ public abstract class AbstractFilePipelineNarrator extends AbstractTextNarrator 
                         "Command  " + pb.command() + " failed with error " + errorOutput, e);
             }
         }
-        if (!Files.exists(outputFile)) {
-            throw new NarratorException(NarratorErrorTypeEnum.NARRATION_FAILED, "Failed to read intermediate wav file " + outputFile);
-        }
+
     }
 
     @Override

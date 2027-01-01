@@ -108,6 +108,7 @@ public class NarratorService {
                     handedOff = true;
                 }
             } catch (InterruptedException e) {
+                LOGGER.info("Interrupted while working on input queue");
                 Thread.currentThread().interrupt();
                 break;
             } catch (RuntimeException e) {
@@ -148,6 +149,7 @@ public class NarratorService {
                 item = outputQueue.take();
                 item.textFragment.narratorService.narrator.narrate(item.preparation, tempo);
             } catch (InterruptedException e) {
+                LOGGER.info("Interrupted while working on output queue");
                 Thread.currentThread().interrupt();
                 break;
             } catch (RuntimeException e) {

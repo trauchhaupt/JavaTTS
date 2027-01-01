@@ -7,6 +7,8 @@ import de.vonrauchhaupt.javatts.model.SpeakerVoiceRecord;
 import jakarta.validation.constraints.NotNull;
 import org.apache.logging.log4j.Logger;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 public abstract class AbstractTextNarrator implements ITextNarrator {
@@ -52,6 +54,35 @@ public abstract class AbstractTextNarrator implements ITextNarrator {
         }
         return voice;
     }
+
+    @NotNull
+    protected String cleanNarrationText(String input)
+    {
+        if (input == null || input.isEmpty()) {
+            return "";
+        }
+
+        List<String> result = new ArrayList<>();
+        boolean previousWasBlank = false;
+
+        for (String line : input.split("\\R", -1)) {
+            String trimmed = line.trim().replace('"', '\'');
+            boolean isBlank = trimmed.isEmpty();
+
+            if (isBlank) {
+                if (!previousWasBlank) {
+                    result.add("");
+                    previousWasBlank = true;
+                }
+            } else {
+                result.add(trimmed);
+                previousWasBlank = false;
+            }
+        }
+
+        return String.join("\n", result);
+    }
+
 
     @Override
     public final ITextNarrator setVoice(@NotNull SpeakerVoiceRecord voice) {

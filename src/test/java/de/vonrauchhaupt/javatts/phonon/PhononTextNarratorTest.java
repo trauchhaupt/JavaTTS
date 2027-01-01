@@ -52,7 +52,7 @@ public class PhononTextNarratorTest extends AbstractJUnitTest {
         Assertions.assertNotNull(properVoice);
         LOGGER.info("Proper voice: {}", properVoice);
         phononTextNarrator.setVoice(properVoice);
-        phononTextNarrator.narrateTextDirectly("Dies ist ein Beispieltext. Es hat lange gedauert, aber es ist ein guter Test.");
+        phononTextNarrator.narrateTextDirectly("\"Dies ist ein Beispieltext.\n\n Es hat lange gedauert, aber es ist ein guter Test.");
     }
 
     @Test

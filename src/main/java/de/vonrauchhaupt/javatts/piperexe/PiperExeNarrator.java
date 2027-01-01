@@ -124,13 +124,13 @@ public class PiperExeNarrator extends AbstractFilePipelineNarrator {
         assertOnline();
         Path outputFile = newOutputWavPath(piperExeHome);
         NarratorModelRecord model = getModel();
+        String cleadNarrationText = cleanNarrationText(text);
         ProcessBuilder piperProcessBuilder = createPiperProcessBuilder(
                 "--model",
                 model.path().toAbsolutePath().toString(),
                 "--output_file",
                 outputFile.toAbsolutePath().toString(),
-                text
-        );
+                cleadNarrationText);
         leechFileFromProcessBuilder(piperProcessBuilder,
                 text,
                 outputFile);
